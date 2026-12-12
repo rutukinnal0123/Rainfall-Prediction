@@ -1,0 +1,63 @@
+{
+  "model_name": "Gradient Boosting (Tuned)",
+  "base_value": 1.1714148924402392,
+  "test_samples": 74,
+  "mean_abs_shap": [
+    {
+      "feature": "cloud",
+      "mean_abs_shap": 0.6301837830189694
+    },
+    {
+      "feature": "sunshine",
+      "mean_abs_shap": 0.5086493673310886
+    },
+    {
+      "feature": "cloud_sunshine_ratio",
+      "mean_abs_shap": 0.4946914924797787
+    },
+    {
+      "feature": "windspeed",
+      "mean_abs_shap": 0.26356079115108666
+    },
+    {
+      "feature": "dewpoint_depression",
+      "mean_abs_shap": 0.24878220564665562
+    },
+    {
+      "feature": "pressure",
+      "mean_abs_shap": 0.20825305723867701
+    },
+    {
+      "feature": "temparature",
+      "mean_abs_shap": 0.20143504688997482
+    },
+    {
+      "feature": "dewpoint",
+      "mean_abs_shap": 0.19228811425506484
+    },
+    {
+      "feature": "wind_sin",
+      "mean_abs_shap": 0.13493182392064437
+    },
+    {
+      "feature": "temp_range",
+      "mean_abs_shap": 0.12094252149364428
+    },
+    {
+      "feature": "wind_cos",
+      "mean_abs_shap": 0.11847723012899075
+    },
+    {
+      "feature": "maxtemp",
+      "mean_abs_shap": 0.1100382839077464
+    },
+    {
+      "feature": "humidity",
+      "mean_abs_shap": 0.10757795170662886
+    },
+    {
+      "feature": "mintemp",
+      "mean_abs_shap": 0.07891399125311177
+    }
+  ]
+}

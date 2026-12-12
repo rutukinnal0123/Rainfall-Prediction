@@ -1,0 +1,52 @@
+{
+  "best_model_name": "Gradient Boosting (Tuned)",
+  "selection_criterion": "Highest 5-Fold Stratified CV Macro F1 on training split",
+  "optimal_threshold": 0.5,
+  "threshold_tuning_oof": {
+    "optimal_threshold": 0.5,
+    "oof_f1_macro_at_optimal": 0.7885472370766489,
+    "oof_f1_macro_at_050": 0.7885472370766489,
+    "oof_roc_auc": 0.8293078294699303
+  },
+  "raw_features": [
+    "pressure",
+    "maxtemp",
+    "temparature",
+    "mintemp",
+    "dewpoint",
+    "humidity",
+    "cloud",
+    "sunshine",
+    "winddirection",
+    "windspeed"
+  ],
+  "engineered_features": [
+    "pressure",
+    "maxtemp",
+    "temparature",
+    "mintemp",
+    "dewpoint",
+    "humidity",
+    "cloud",
+    "sunshine",
+    "windspeed",
+    "temp_range",
+    "dewpoint_depression",
+    "cloud_sunshine_ratio",
+    "wind_sin",
+    "wind_cos"
+  ],
+  "train_samples": 292,
+  "train_class_counts": {
+    "no_rainfall_0": 93,
+    "rainfall_1": 199
+  },
+  "cv_folds": 5,
+  "random_state": 42,
+  "trained_at_utc": "2026-12-09T16:31:18.398500+00:00",
+  "test_samples": 74,
+  "test_class_counts": {
+    "no_rainfall_0": 24,
+    "rainfall_1": 50
+  }
+}

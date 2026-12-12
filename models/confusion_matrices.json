@@ -1,0 +1,142 @@
+{
+  "Logistic Regression (Orig 5 Baseline)": [
+    [
+      17,
+      7
+    ],
+    [
+      3,
+      47
+    ]
+  ],
+  "Logistic Regression": [
+    [
+      16,
+      8
+    ],
+    [
+      3,
+      47
+    ]
+  ],
+  "Decision Tree": [
+    [
+      15,
+      9
+    ],
+    [
+      7,
+      43
+    ]
+  ],
+  "Random Forest": [
+    [
+      15,
+      9
+    ],
+    [
+      5,
+      45
+    ]
+  ],
+  "Gradient Boosting": [
+    [
+      15,
+      9
+    ],
+    [
+      7,
+      43
+    ]
+  ],
+  "XGBoost": [
+    [
+      13,
+      11
+    ],
+    [
+      8,
+      42
+    ]
+  ],
+  "Logistic Regression (Balanced)": [
+    [
+      20,
+      4
+    ],
+    [
+      10,
+      40
+    ]
+  ],
+  "Random Forest (Balanced)": [
+    [
+      14,
+      10
+    ],
+    [
+      5,
+      45
+    ]
+  ],
+  "Logistic Regression + SMOTE": [
+    [
+      20,
+      4
+    ],
+    [
+      10,
+      40
+    ]
+  ],
+  "Random Forest + SMOTE": [
+    [
+      16,
+      8
+    ],
+    [
+      10,
+      40
+    ]
+  ],
+  "Random Forest (Tuned)": [
+    [
+      16,
+      8
+    ],
+    [
+      6,
+      44
+    ]
+  ],
+  "Gradient Boosting (Tuned)": [
+    [
+      16,
+      8
+    ],
+    [
+      4,
+      46
+    ]
+  ],
+  "Logistic Regression (Tuned)": [
+    [
+      20,
+      4
+    ],
+    [
+      10,
+      40
+    ]
+  ],
+  "Gradient Boosting (Tuned) (Threshold=0.50)": [
+    [
+      16,
+      8
+    ],
+    [
+      4,
+      46
+    ]
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "Random Forest (Tuned)": {
+    "best_cv_f1_macro": 0.784117637912905,
+    "best_params": {
+      "clf__n_estimators": 200,
+      "clf__min_samples_split": 2,
+      "clf__min_samples_leaf": 2,
+      "clf__max_features": "sqrt",
+      "clf__max_depth": 12,
+      "clf__class_weight": "balanced"
+    }
+  },
+  "Gradient Boosting (Tuned)": {
+    "best_cv_f1_macro": 0.787658666024737,
+    "best_params": {
+      "clf__subsample": 0.8,
+      "clf__n_estimators": 50,
+      "clf__min_samples_leaf": 1,
+      "clf__max_depth": 2,
+      "clf__learning_rate": 0.2
+    }
+  },
+  "Logistic Regression (Tuned)": {
+    "best_cv_f1_macro": 0.7631366417545389,
+    "best_params": {
+      "clf__C": 10.0,
+      "clf__class_weight": "balanced"
+    }
+  }
+}
