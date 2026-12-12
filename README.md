@@ -1,8 +1,8 @@
-# 🌧️ Rainfall Prediction — End-to-End Machine Learning System
+#  Rainfall Prediction — End-to-End Machine Learning System
 
 An intermediate-level, reproducible, end-to-end Machine Learning project that upgrades a baseline Logistic Regression classifier into a leak-free, explainable rainfall prediction system with **Scikit-learn Pipelines**, **5-fold Stratified Cross-Validation**, **Hyperparameter Tuning**, **Class Imbalance Investigation**, **SHAP Explainability**, a **FastAPI** inference service, and an interactive **Streamlit** dashboard.
 
-> **⚠️ Experimental System Disclaimer:** This project is an educational and portfolio Machine Learning system trained on 366 historical daily weather observations. It is **not** an official meteorological forecasting service and must not be used for safety-critical decisions.
+> ** Experimental System Disclaimer:** This project is an educational and portfolio Machine Learning system trained on 366 historical daily weather observations. It is **not** an official meteorological forecasting service and must not be used for safety-critical decisions.
 
 ---
 
