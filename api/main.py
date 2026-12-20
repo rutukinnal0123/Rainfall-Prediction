@@ -1,4 +1,4 @@
-"""FastAPI backend service for Rainfall Prediction."""
+"""Simple FastAPI service for Rainfall Prediction."""
 
 from typing import List
 
@@ -10,40 +10,27 @@ from src.predict import load_artifacts, predict_rainfall
 
 app = FastAPI(
     title="Rainfall Prediction API",
-    description=(
-        "Intermediate ML inference service predicting same-day rainfall occurrence (yes/no) "
-        "from daily meteorological observations using a saved scikit-learn pipeline and SHAP explanations. "
-        "Note: Experimental ML system, not an official meteorological forecasting service."
-    ),
+    description="Simple Python FastAPI service predicting same-day rainfall using a pickled scikit-learn pipeline.",
     version="1.0.0",
 )
 
 
 class WeatherInput(BaseModel):
-    """Validated daily weather parameters matching training schema."""
-
-    pressure: float = Field(..., ge=850.0, le=1100.0, description="Atmospheric pressure (hPa)")
-    maxtemp: float = Field(..., ge=-50.0, le=60.0, description="Maximum daily temperature (°C)")
-    temparature: float = Field(
-        ...,
-        ge=-50.0,
-        le=60.0,
-        description="Observed/mean temperature (°C) — column spelling matches source CSV",
-    )
-    mintemp: float = Field(..., ge=-60.0, le=55.0, description="Minimum daily temperature (°C)")
-    dewpoint: float = Field(..., ge=-60.0, le=50.0, description="Dew point temperature (°C)")
-    humidity: float = Field(..., ge=0.0, le=100.0, description="Relative humidity (%)")
-    cloud: float = Field(..., ge=0.0, le=100.0, description="Cloud cover (%)")
-    sunshine: float = Field(..., ge=0.0, le=24.0, description="Bright sunshine duration (hours)")
-    winddirection: float = Field(..., ge=0.0, le=360.0, description="Wind direction (degrees)")
-    windspeed: float = Field(..., ge=0.0, le=250.0, description="Wind speed (km/h)")
+    pressure: float = Field(..., ge=850.0, le=1100.0)
+    maxtemp: float = Field(..., ge=-50.0, le=60.0)
+    temparature: float = Field(..., ge=-50.0, le=60.0)
+    mintemp: float = Field(..., ge=-60.0, le=55.0)
+    dewpoint: float = Field(..., ge=-60.0, le=50.0)
+    humidity: float = Field(..., ge=0.0, le=100.0)
+    cloud: float = Field(..., ge=0.0, le=100.0)
+    sunshine: float = Field(..., ge=0.0, le=24.0)
+    winddirection: float = Field(..., ge=0.0, le=360.0)
+    windspeed: float = Field(..., ge=0.0, le=250.0)
 
     @model_validator(mode="after")
-    def validate_temperature_order(self) -> "WeatherInput":
+    def check_temperatures(self) -> "WeatherInput":
         if self.maxtemp < self.mintemp:
-            raise ValueError(
-                f"maxtemp ({self.maxtemp}) cannot be lower than mintemp ({self.mintemp})."
-            )
+            raise ValueError("maxtemp cannot be lower than mintemp.")
         return self
 
     model_config = ConfigDict(
@@ -86,40 +73,26 @@ class HealthResponse(BaseModel):
     status: str
     model_loaded: bool
     model_name: str
-    optimal_threshold: float
     required_features: List[str]
-    version: str
 
 
-@app.get("/health", response_model=HealthResponse, tags=["System"])
+@app.get("/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
-    """Verify API availability and confirm saved ML artifacts can be loaded."""
     try:
         _, metadata, _ = load_artifacts()
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Model artifact load error: {exc}") from exc
-
     return HealthResponse(
         status="healthy",
         model_loaded=True,
         model_name=metadata["best_model_name"],
-        optimal_threshold=float(metadata.get("optimal_threshold", 0.5)),
         required_features=RAW_FEATURE_COLUMNS,
-        version=app.version,
     )
 
 
-@app.post("/predict", response_model=PredictionResponse, tags=["Inference"])
+@app.post("/predict", response_model=PredictionResponse)
 def predict_endpoint(payload: WeatherInput) -> PredictionResponse:
-    """Predict rainfall occurrence and return probabilities plus top SHAP drivers."""
     try:
-        result = predict_rainfall(payload.model_dump())
-        return PredictionResponse(**result)
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return PredictionResponse(**predict_rainfall(payload.model_dump()))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Prediction failed: {exc}") from exc
