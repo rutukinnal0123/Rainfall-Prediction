@@ -1,11 +1,10 @@
-"""Reusable prediction and per-instance SHAP explanation module."""
+"""Reusable prediction and local SHAP explanation using saved pickle artifacts."""
 
-import json
+import pickle
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import joblib
 import numpy as np
 import pandas as pd
 import shap
@@ -16,30 +15,31 @@ from src.preprocessing import validate_weather_input
 
 @lru_cache(maxsize=2)
 def load_artifacts(models_dir: str = str(MODELS_DIR)) -> Tuple[Any, Dict[str, Any], Any]:
-    """Load saved preprocessing+model pipeline, metadata, and SHAP explainer."""
+    """Load saved pipeline pickle, metadata, and SHAP TreeExplainer."""
     base = Path(models_dir)
-    pipeline_path = base / "best_model_pipeline.joblib"
-    metadata_path = base / "model_metadata.json"
+    model_path = base / "rainfall_model.pkl"
+    eval_path = base / "evaluation_results.pkl"
+    train_bundle_path = base / "training_bundle.pkl"
 
-    if not pipeline_path.exists():
+    if not model_path.exists():
         raise FileNotFoundError(
-            f"Saved model pipeline not found at {pipeline_path}. Run `python -m src.train` first."
-        )
-    if not metadata_path.exists():
-        raise FileNotFoundError(
-            f"Model metadata not found at {metadata_path}. Run `python -m src.train` first."
+            f"Saved model not found at {model_path}. Run `python -m src.train` first."
         )
 
-    pipeline = joblib.load(pipeline_path)
-    with open(metadata_path, "r", encoding="utf-8") as f:
-        metadata = json.load(f)
+    with open(model_path, "rb") as f:
+        pipeline = pickle.load(f)
+
+    if eval_path.exists():
+        with open(eval_path, "rb") as f:
+            metadata = pickle.load(f)["metadata"]
+    elif train_bundle_path.exists():
+        with open(train_bundle_path, "rb") as f:
+            metadata = pickle.load(f)["metadata"]
+    else:
+        metadata = {"best_model_name": type(pipeline.named_steps["clf"]).__name__, "optimal_threshold": 0.5}
 
     clf = pipeline.named_steps["clf"]
-    if hasattr(clf, "coef_"):
-        explainer = None
-    else:
-        explainer = shap.TreeExplainer(clf)
-
+    explainer = None if hasattr(clf, "coef_") else shap.TreeExplainer(clf)
     return pipeline, metadata, explainer
 
 
@@ -49,17 +49,11 @@ def _explain_instance(
     input_df: pd.DataFrame,
     top_k: int = 5,
 ) -> List[Dict[str, Any]]:
-    """Compute local SHAP feature contributions for a single weather input."""
+    """Compute top SHAP feature impacts for a single observation."""
     if explainer is None:
         return []
 
-    if "pre" in pipeline.named_steps:
-        transformed = pipeline.named_steps["pre"].transform(input_df)
-    else:
-        transformed = input_df.copy()
-        for name, step in pipeline.steps[:-1]:
-            if name != "smote":
-                transformed = step.transform(transformed)
+    transformed = pipeline.named_steps["pre"].transform(input_df)
     raw_shap = explainer.shap_values(transformed)
 
     if isinstance(raw_shap, list):
@@ -69,17 +63,15 @@ def _explain_instance(
     else:
         vals = np.asarray(raw_shap)[0]
 
-    items = []
-    for feat, val, shap_impact in zip(transformed.columns, transformed.iloc[0].values, vals):
-        items.append(
-            {
-                "feature": str(feat),
-                "feature_value": round(float(val), 3),
-                "shap_impact": round(float(shap_impact), 4),
-                "direction": "Increases rain likelihood" if shap_impact >= 0 else "Decreases rain likelihood",
-            }
-        )
-
+    items = [
+        {
+            "feature": str(feat),
+            "feature_value": round(float(val), 3),
+            "shap_impact": round(float(shap_impact), 4),
+            "direction": "Increases rain likelihood" if shap_impact >= 0 else "Decreases rain likelihood",
+        }
+        for feat, val, shap_impact in zip(transformed.columns, transformed.iloc[0].values, vals)
+    ]
     items.sort(key=lambda x: abs(x["shap_impact"]), reverse=True)
     return items[:top_k]
 
@@ -89,7 +81,7 @@ def predict_rainfall(
     threshold: Optional[float] = None,
     models_dir: Path = MODELS_DIR,
 ) -> Dict[str, Any]:
-    """Validate input, run saved pipeline, and return prediction, probabilities, and explanation."""
+    """Validate weather input, apply saved pipeline, and return prediction + SHAP drivers."""
     validated_df = validate_weather_input(weather_input)
     pipeline, metadata, explainer = load_artifacts(str(models_dir))
 
@@ -101,8 +93,6 @@ def predict_rainfall(
     prob_rain = float(probs[1])
     pred_class = int(prob_rain >= used_threshold)
 
-    top_factors = _explain_instance(pipeline, explainer, validated_df, top_k=5)
-
     return {
         "prediction": pred_class,
         "label": CLASS_LABELS[pred_class],
@@ -110,7 +100,7 @@ def predict_rainfall(
         "probability_no_rain": round(prob_no_rain, 4),
         "threshold_used": round(used_threshold, 4),
         "model_name": metadata["best_model_name"],
-        "top_factors": top_factors,
+        "top_factors": _explain_instance(pipeline, explainer, validated_df, top_k=5),
         "disclaimer": (
             "Experimental ML prediction trained on 366 daily historical observations; "
             "not an official meteorological forecast."
