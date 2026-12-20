@@ -1,4 +1,4 @@
-"""Domain-supported feature engineering transformer for weather data."""
+"""Simple weather feature engineering inside a scikit-learn transformer."""
 
 from typing import Iterable, List
 
@@ -27,14 +27,12 @@ ENGINEERED_FEATURE_COLUMNS: List[str] = [
 
 
 class WeatherFeatureEngineer(BaseEstimator, TransformerMixin):
-    """Create meteorological features from imputed daily weather inputs.
+    """Add domain weather features from daily measurements.
 
-    Engineered features:
-    - temp_range: maxtemp - mintemp (diurnal temperature spread; narrower on rainy days)
-    - dewpoint_depression: temparature - dewpoint (moisture proximity to saturation)
-    - cloud_sunshine_ratio: cloud / (sunshine + 1.0) (overcast intensity index)
-    - wind_sin, wind_cos: cyclical encoding of winddirection (0-360 degrees),
-      replacing raw winddirection to avoid discontinuity between 350 deg and 10 deg.
+    - temp_range: maxtemp - mintemp
+    - dewpoint_depression: temparature - dewpoint
+    - cloud_sunshine_ratio: cloud / (sunshine + 1.0)
+    - wind_sin, wind_cos: cyclical angle encoding for winddirection (degrees)
     """
 
     def __init__(
@@ -46,7 +44,6 @@ class WeatherFeatureEngineer(BaseEstimator, TransformerMixin):
         self.drop_winddirection = drop_winddirection
 
     def fit(self, X, y=None):
-        """Stateless transformer; records output feature names for sklearn compatibility."""
         self.feature_names_out_ = self._compute_output_columns()
         return self
 
@@ -66,12 +63,8 @@ class WeatherFeatureEngineer(BaseEstimator, TransformerMixin):
         return cols
 
     def transform(self, X) -> pd.DataFrame:
-        """Transform imputed weather array or DataFrame into engineered DataFrame."""
         input_cols = list(self.input_columns)
-        if isinstance(X, pd.DataFrame):
-            df = X[input_cols].copy()
-        else:
-            df = pd.DataFrame(X, columns=input_cols)
+        df = X[input_cols].copy() if isinstance(X, pd.DataFrame) else pd.DataFrame(X, columns=input_cols)
 
         df["temp_range"] = df["maxtemp"] - df["mintemp"]
         df["dewpoint_depression"] = df["temparature"] - df["dewpoint"]
@@ -87,7 +80,6 @@ class WeatherFeatureEngineer(BaseEstimator, TransformerMixin):
         return df
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:
-        """Return output feature names for scikit-learn and SHAP integration."""
         if hasattr(self, "feature_names_out_"):
             return np.asarray(self.feature_names_out_)
         return np.asarray(self._compute_output_columns())

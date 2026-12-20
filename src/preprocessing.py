@@ -1,4 +1,4 @@
-"""Preprocessing pipelines, stratified splitting, and input validation."""
+"""Leak-free preprocessing pipeline, train/test split, and input validation."""
 
 from typing import Dict, List, Tuple
 
@@ -10,7 +10,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.config import FEATURE_BOUNDS, RANDOM_STATE, RAW_FEATURE_COLUMNS, TEST_SIZE
-from src.feature_engineering import ENGINEERED_FEATURE_COLUMNS, WeatherFeatureEngineer
+from src.feature_engineering import WeatherFeatureEngineer
 
 
 def split_dataset(
@@ -19,31 +19,16 @@ def split_dataset(
     test_size: float = TEST_SIZE,
     random_state: int = RANDOM_STATE,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
-    """Stratified train/test split performed before any preprocessing fits."""
-    return train_test_split(
-        X,
-        y,
-        test_size=test_size,
-        random_state=random_state,
-        stratify=y,
-    )
+    """Stratified 80/20 train-test split performed before fitting any preprocessing."""
+    return train_test_split(X, y, test_size=test_size, random_state=random_state, stratify=y)
 
 
-def get_preprocessing_steps(
+def build_preprocessing_pipeline(
     use_feature_engineering: bool = True,
     scale_features: bool = True,
     input_columns: List[str] | None = None,
-) -> list[tuple[str, object]]:
-    """Return ordered preprocessing transformer steps for Pipeline or ImbPipeline.
-
-    Steps:
-    1. Column-wise median imputation (fit strictly on training folds).
-       Median is chosen because features like windspeed (skew=0.78),
-       dewpoint (skew=-1.05), humidity (skew=-1.06), and cloud (skew=-1.08)
-       exhibit skewness and mild outliers.
-    2. Optional domain feature engineering via WeatherFeatureEngineer.
-    3. Optional StandardScaler (required for linear models; optional for trees).
-    """
+) -> Pipeline:
+    """Build a reusable scikit-learn preprocessing pipeline (median imputer -> features -> scaler)."""
     cols = list(input_columns) if input_columns is not None else list(RAW_FEATURE_COLUMNS)
 
     num_imputer = ColumnTransformer(
@@ -68,26 +53,11 @@ def get_preprocessing_steps(
         scaler.set_output(transform="pandas")
         steps.append(("scaler", scaler))
 
-    return steps
-
-
-def build_preprocessing_pipeline(
-    use_feature_engineering: bool = True,
-    scale_features: bool = True,
-    input_columns: List[str] | None = None,
-) -> Pipeline:
-    """Build a leak-free scikit-learn preprocessing pipeline."""
-    return Pipeline(
-        get_preprocessing_steps(
-            use_feature_engineering=use_feature_engineering,
-            scale_features=scale_features,
-            input_columns=input_columns,
-        )
-    )
+    return Pipeline(steps)
 
 
 def validate_weather_input(payload: Dict[str, float]) -> pd.DataFrame:
-    """Validate and order a single weather observation dictionary for prediction."""
+    """Validate and order a single weather dictionary into a 1-row DataFrame."""
     if not isinstance(payload, dict):
         raise TypeError("Weather input must be a dictionary of feature values.")
 
@@ -109,9 +79,7 @@ def validate_weather_input(payload: Dict[str, float]) -> pd.DataFrame:
 
         low, high = FEATURE_BOUNDS[col]
         if not (low <= val <= high):
-            raise ValueError(
-                f"Feature '{col}'={val} is outside valid meteorological bounds [{low}, {high}]."
-            )
+            raise ValueError(f"Feature '{col}'={val} is outside valid range [{low}, {high}].")
         validated[col] = val
 
     if validated["maxtemp"] < validated["mintemp"]:
